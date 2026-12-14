@@ -16,35 +16,35 @@ export const MEDIA = {
   carryingVideoFallback: '/videos/birthday-carry.mp4',
 
   // ---- Photos: add as many as you want ----
-  // Format: { src: '/images/filename.jpg', caption: 'Your caption here' }
+  // Format: { src: '/images/filename.png', caption: 'Your caption here' }
   photos: [
     {
-      src: '/images/photo1.jpg',
+      src: '/images/photo1.png',
       caption: 'Every moment with you is magic ❤️',
     },
     {
-      src: '/images/photo2.jpg',
+      src: '/images/photo2.png',
       caption: 'My favourite person in the world 🌹',
     },
     {
-      src: '/images/photo3.jpg',
+      src: '/images/photo3.png',
       caption: 'Forever and always, yours ❤️',
     },
     {
-      src: '/images/photo4.jpg',
+      src: '/images/photo4.png',
       caption: 'You make everything beautiful 💫',
     },
     {
-      src: '/images/photo5.jpg',
+      src: '/images/photo5.png',
       caption: 'My heart is home when I am with you ❤️',
     },
   ],
 
   // ---- Girlfriend's main photo (shown in birthday reveal) ----
-  girlfriendPhoto: '/images/girlfriend.jpg',
+  girlfriendPhoto: '/images/girlfriend.png',
 
   // ---- Couple photo (used in final scene) ----
-  couplePhoto: '/images/couple.jpg',
+  couplePhoto: '/images/couple.png',
 };
 
 // ============================================================
