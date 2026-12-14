@@ -1,0 +1,137 @@
+.final-scene {
+  background: linear-gradient(180deg, #0d0015 0%, #1a0030 40%, #2d0010 70%, #0d0015 100%);
+  padding: 60px 20px 60px;
+}
+
+/* Golden sunset glow */
+.final-sunset-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(to top, rgba(255,100,0,0.12), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.final-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  width: 100%;
+  max-width: 480px;
+  padding: 0 16px;
+}
+
+.final-crown {
+  font-size: clamp(2.5rem, 10vw, 4.5rem);
+  filter: drop-shadow(0 0 24px rgba(255,215,0,0.9));
+}
+
+.final-heading {
+  font-family: 'Georgia', serif;
+  font-size: clamp(1.6rem, 7vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.final-sub {
+  font-size: clamp(1rem, 4vw, 1.4rem);
+  color: rgba(255,255,255,0.75);
+  font-style: italic;
+  font-family: 'Georgia', serif;
+}
+
+/* Couple photo */
+.couple-photo-frame {
+  position: relative;
+  width: min(240px, 70vw);
+  height: min(240px, 70vw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.couple-glow {
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,215,0,0.4), rgba(236,72,153,0.2), transparent 70%);
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+.couple-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20px;
+  border: 3px solid rgba(255,215,0,0.5);
+  box-shadow: 0 0 40px rgba(255,215,0,0.3), 0 20px 60px rgba(0,0,0,0.5);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.couple-photo.loaded { opacity: 1; }
+.couple-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.couple-fallback {
+  width: min(220px, 65vw);
+  height: min(220px, 65vw);
+  border-radius: 20px;
+  border: 2px dashed rgba(255,255,255,0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgba(255,255,255,0.4);
+  font-size: 0.75rem;
+}
+
+.couple-fallback span { font-size: 2.5rem; }
+
+/* Heart row */
+.final-heart-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.final-heart {
+  font-size: 1.3rem;
+  display: inline-block;
+}
+
+.final-replay-btn {
+  padding: 18px 36px;
+  font-size: clamp(0.9rem, 3.5vw, 1rem);
+  animation: pulseGlow 2s ease-in-out infinite, gradientShift 3s ease infinite;
+}
+
+.final-footer {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.05em;
+}
+
+/* Petals */
+.final-petals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
