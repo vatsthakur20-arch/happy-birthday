@@ -1,10 +1,9 @@
-import { useState, useRef, useEffect, Suspense, lazy } from 'react';
+import { useState, useRef, useEffect, Suspense, lazy, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MEDIA } from './config/media';
 import LoadingScreen from './components/LoadingScreen';
 import MusicControl from './components/MusicControl/MusicControl';
 
-// ─── Lazy-loaded scene components ────────────────────────────────────────────
 const IntroScreen    = lazy(() => import('./components/IntroScreen/IntroScreen'));
 const BirthdayReveal = lazy(() => import('./components/BirthdayReveal/BirthdayReveal'));
 const CinematicEntry = lazy(() => import('./components/CinematicEntry/CinematicEntry'));
@@ -13,44 +12,63 @@ const BirthdayCake   = lazy(() => import('./components/BirthdayCake/BirthdayCake
 const LoveLetter     = lazy(() => import('./components/LoveLetter/LoveLetter'));
 const FinalScene     = lazy(() => import('./components/FinalScene/FinalScene'));
 
-// ─── Scene steps ──────────────────────────────────────────────────────────────
-type Scene =
-  | 'intro'
-  | 'reveal'
-  | 'cinematic'
-  | 'lovestory'
-  | 'cake'
-  | 'letter'
-  | 'final';
+type Scene = 'intro' | 'reveal' | 'cinematic' | 'lovestory' | 'cake' | 'letter' | 'final';
+
+// Keep audio instance outside React so it never gets recreated
+let bgAudio: HTMLAudioElement | null = null;
+
+function getBgAudio(): HTMLAudioElement {
+  if (!bgAudio) {
+    bgAudio = new Audio(MEDIA.bgMusic);
+    bgAudio.loop = true;
+    bgAudio.volume = 0.4;
+    bgAudio.preload = 'auto';
+  }
+  return bgAudio;
+}
 
 export default function App() {
   const [scene, setScene] = useState<Scene>('intro');
-  const [appReady, setAppReady] = useState(false);
-  const bgMusicRef = useRef<HTMLAudioElement>(null);
+  const bgMusicRef = useRef<HTMLAudioElement | null>(null);
+  const [musicStarted, setMusicStarted] = useState(false);
 
-  // Create background audio element once
+  // Pre-load audio on mount
   useEffect(() => {
-    const audio = new Audio(MEDIA.bgMusic);
-    audio.loop = true;
-    audio.volume = 0.4;
-    // @ts-ignore – ref assignment
+    const audio = getBgAudio();
     bgMusicRef.current = audio;
-    setAppReady(true);
-    return () => { audio.pause(); audio.src = ''; };
+
+    return () => {
+      // Don't destroy on unmount — keep playing across scenes
+    };
   }, []);
 
-  // Start music after user interaction (intro → reveal)
-  const startMusic = () => {
-    bgMusicRef.current?.play().catch(() => {/* blocked */});
-  };
+  // Called directly inside button tap — satisfies browser autoplay policy
+  const startMusic = useCallback(() => {
+    const audio = getBgAudio();
+    bgMusicRef.current = audio;
 
-  const goTo = (next: Scene) => {
+    if (audio.paused) {
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => setMusicStarted(true))
+          .catch((err) => {
+            console.warn('Autoplay blocked:', err);
+            // Try again after tiny delay
+            setTimeout(() => {
+              audio.play()
+                .then(() => setMusicStarted(true))
+                .catch(() => {});
+            }, 300);
+          });
+      }
+    }
+  }, []);
+
+  const goTo = useCallback((next: Scene) => {
     setScene(next);
-    // Scroll to top on each scene change (mobile)
     window.scrollTo(0, 0);
-  };
-
-  if (!appReady) return <LoadingScreen />;
+  }, []);
 
   return (
     <>
@@ -59,7 +77,10 @@ export default function App() {
           {scene === 'intro' && (
             <IntroScreen
               key="intro"
-              onOpen={() => { startMusic(); goTo('reveal'); }}
+              onOpen={() => {
+                startMusic();
+                goTo('reveal');
+              }}
             />
           )}
           {scene === 'reveal' && (
@@ -96,14 +117,15 @@ export default function App() {
           {scene === 'final' && (
             <FinalScene
               key="final"
-              onReplay={() => { goTo('intro'); }}
+              onReplay={() => goTo('intro')}
             />
           )}
         </Suspense>
       </AnimatePresence>
 
-      {/* Floating music control — always visible after intro */}
-      {scene !== 'intro' && <MusicControl audioRef={bgMusicRef} />}
+      {scene !== 'intro' && (
+        <MusicControl audioRef={bgMusicRef} musicStarted={musicStarted} />
+      )}
     </>
   );
 }

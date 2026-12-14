@@ -5,13 +5,19 @@ import './MusicControl.css';
 
 interface MusicControlProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
+  musicStarted?: boolean;
 }
 
-export default function MusicControl({ audioRef }: MusicControlProps) {
+export default function MusicControl({ audioRef, musicStarted }: MusicControlProps) {
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [volume, setVolume] = useState(0.4);
+
+  // Sync playing state from outside
+  useEffect(() => {
+    if (musicStarted) setPlaying(true);
+  }, [musicStarted]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -29,8 +35,13 @@ export default function MusicControl({ audioRef }: MusicControlProps) {
   const togglePlay = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (audio.paused) audio.play().catch(() => {});
-    else audio.pause();
+    if (audio.paused) {
+      audio.play().catch(() => {});
+      setPlaying(true);
+    } else {
+      audio.pause();
+      setPlaying(false);
+    }
   };
 
   const toggleMute = () => {
@@ -43,7 +54,16 @@ export default function MusicControl({ audioRef }: MusicControlProps) {
   const handleVolume = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = parseFloat(e.target.value);
     setVolume(v);
-    if (audioRef.current) audioRef.current.volume = v;
+    if (audioRef.current) {
+      audioRef.current.volume = v;
+      if (v === 0) {
+        audioRef.current.muted = true;
+        setMuted(true);
+      } else {
+        audioRef.current.muted = false;
+        setMuted(false);
+      }
+    }
   };
 
   return (
@@ -51,37 +71,23 @@ export default function MusicControl({ audioRef }: MusicControlProps) {
       className="music-control"
       initial={{ opacity: 0, x: 60 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: 1, type: 'spring' }}
+      transition={{ delay: 0.5, type: 'spring' }}
     >
-      {/* Main toggle button */}
-      <button
-        className={`music-btn ${playing ? 'active' : ''}`}
-        onClick={togglePlay}
-        aria-label={playing ? 'Pause music' : 'Play music'}
-      >
-        <motion.div
-          animate={playing ? { rotate: 360 } : { rotate: 0 }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-        >
-          {playing ? <Music size={18} /> : <Music2 size={18} />}
-        </motion.div>
-      </button>
-
-      {/* Expand/collapse */}
+      {/* Expanded panel */}
       <AnimatePresence>
         {expanded && (
           <motion.div
             className="music-panel glass-card"
-            initial={{ opacity: 0, scale: 0.8, x: 20 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.8, x: 20 }}
+            initial={{ opacity: 0, scale: 0.8, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 10 }}
             transition={{ type: 'spring', stiffness: 300 }}
           >
             <div className="music-panel-row">
-              <button className="ctrl-btn" onClick={togglePlay}>
+              <button className="ctrl-btn" onClick={togglePlay} aria-label="Play/Pause">
                 {playing ? '⏸' : '▶'}
               </button>
-              <button className="ctrl-btn" onClick={toggleMute}>
+              <button className="ctrl-btn" onClick={toggleMute} aria-label="Mute">
                 {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
               </button>
             </div>
@@ -90,22 +96,39 @@ export default function MusicControl({ audioRef }: MusicControlProps) {
               min="0"
               max="1"
               step="0.05"
-              value={volume}
+              value={muted ? 0 : volume}
               onChange={handleVolume}
               className="volume-slider"
               aria-label="Volume"
             />
-            <span className="music-label">Background Music</span>
+            <span className="music-label">
+              {playing ? '🎵 Playing...' : '⏸ Paused'}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Main music button */}
+      <button
+        className={`music-btn ${playing ? 'active' : ''}`}
+        onClick={togglePlay}
+        aria-label={playing ? 'Pause music' : 'Play music'}
+      >
+        <motion.div
+          animate={playing ? { rotate: 360 } : { rotate: 0 }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+        >
+          {playing ? <Music size={18} /> : <Music2 size={18} />}
+        </motion.div>
+      </button>
+
+      {/* Expand toggle */}
       <button
         className="music-expand-btn"
         onClick={() => setExpanded(e => !e)}
-        aria-label="Toggle music controls"
+        aria-label="Toggle controls"
       >
-        {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+        {expanded ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
       </button>
     </motion.div>
   );
