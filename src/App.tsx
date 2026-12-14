@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, Suspense, lazy, useCallback } from 'react';
+import { useState, useRef, Suspense, lazy, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MEDIA } from './config/media';
 import LoadingScreen from './components/LoadingScreen';
@@ -14,54 +14,26 @@ const FinalScene     = lazy(() => import('./components/FinalScene/FinalScene'));
 
 type Scene = 'intro' | 'reveal' | 'cinematic' | 'lovestory' | 'cake' | 'letter' | 'final';
 
-// Keep audio instance outside React so it never gets recreated
-let bgAudio: HTMLAudioElement | null = null;
-
-function getBgAudio(): HTMLAudioElement {
-  if (!bgAudio) {
-    bgAudio = new Audio(MEDIA.bgMusic);
-    bgAudio.loop = true;
-    bgAudio.volume = 0.4;
-    bgAudio.preload = 'auto';
-  }
-  return bgAudio;
-}
-
 export default function App() {
   const [scene, setScene] = useState<Scene>('intro');
-  const bgMusicRef = useRef<HTMLAudioElement | null>(null);
   const [musicStarted, setMusicStarted] = useState(false);
+  // Use a real HTML audio element ref — most reliable across all browsers/mobile
+  const audioElRef = useRef<HTMLAudioElement>(null);
 
-  // Pre-load audio on mount
-  useEffect(() => {
-    const audio = getBgAudio();
-    bgMusicRef.current = audio;
-
-    return () => {
-      // Don't destroy on unmount — keep playing across scenes
-    };
-  }, []);
-
-  // Called directly inside button tap — satisfies browser autoplay policy
   const startMusic = useCallback(() => {
-    const audio = getBgAudio();
-    bgMusicRef.current = audio;
-
-    if (audio.paused) {
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => setMusicStarted(true))
-          .catch((err) => {
-            console.warn('Autoplay blocked:', err);
-            // Try again after tiny delay
-            setTimeout(() => {
-              audio.play()
-                .then(() => setMusicStarted(true))
-                .catch(() => {});
-            }, 300);
-          });
-      }
+    const audio = audioElRef.current;
+    if (!audio) return;
+    audio.volume = 0.4;
+    audio.loop = true;
+    // play() inside synchronous click handler = browser allows it
+    const promise = audio.play();
+    if (promise !== undefined) {
+      promise
+        .then(() => setMusicStarted(true))
+        .catch(() => {
+          // Last resort: user must tap music button manually
+          setMusicStarted(false);
+        });
     }
   }, []);
 
@@ -72,59 +44,57 @@ export default function App() {
 
   return (
     <>
+      {/* 
+        Real <audio> DOM element — most compatible with Android/iOS.
+        Hidden but always mounted so the ref is always valid.
+      */}
+      <audio
+        ref={audioElRef}
+        src={MEDIA.bgMusic}
+        loop
+        preload="auto"
+        style={{ display: 'none' }}
+      />
+
       <AnimatePresence mode="wait">
         <Suspense fallback={<LoadingScreen />} key={scene}>
           {scene === 'intro' && (
             <IntroScreen
               key="intro"
               onOpen={() => {
+                // startMusic is called synchronously here — same user gesture
                 startMusic();
                 goTo('reveal');
               }}
             />
           )}
           {scene === 'reveal' && (
-            <BirthdayReveal
-              key="reveal"
-              onComplete={() => goTo('cinematic')}
-            />
+            <BirthdayReveal key="reveal" onComplete={() => goTo('cinematic')} />
           )}
           {scene === 'cinematic' && (
             <CinematicEntry
               key="cinematic"
               onComplete={() => goTo('lovestory')}
-              bgMusicRef={bgMusicRef}
+              bgMusicRef={audioElRef}
             />
           )}
           {scene === 'lovestory' && (
-            <LoveStory
-              key="lovestory"
-              onComplete={() => goTo('cake')}
-            />
+            <LoveStory key="lovestory" onComplete={() => goTo('cake')} />
           )}
           {scene === 'cake' && (
-            <BirthdayCake
-              key="cake"
-              onComplete={() => goTo('letter')}
-            />
+            <BirthdayCake key="cake" onComplete={() => goTo('letter')} />
           )}
           {scene === 'letter' && (
-            <LoveLetter
-              key="letter"
-              onComplete={() => goTo('final')}
-            />
+            <LoveLetter key="letter" onComplete={() => goTo('final')} />
           )}
           {scene === 'final' && (
-            <FinalScene
-              key="final"
-              onReplay={() => goTo('intro')}
-            />
+            <FinalScene key="final" onReplay={() => goTo('intro')} />
           )}
         </Suspense>
       </AnimatePresence>
 
       {scene !== 'intro' && (
-        <MusicControl audioRef={bgMusicRef} musicStarted={musicStarted} />
+        <MusicControl audioRef={audioElRef} musicStarted={musicStarted} />
       )}
     </>
   );
